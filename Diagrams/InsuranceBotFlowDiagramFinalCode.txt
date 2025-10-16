@@ -1,0 +1,67 @@
+flowchart TD
+    %% Style Definitions
+    classDef user fill:#FFEBF0,stroke:#333,stroke-width:2px,color:#333,rx:15,ry:15
+    classDef frontend fill:#D0F0FD,stroke:#333,stroke-width:2px,color:#333,rx:15,ry:15
+    classDef backend fill:#FFF2CC,stroke:#333,stroke-width:2px,color:#333,rx:15,ry:15
+    classDef qdrant fill:#D5F5E3,stroke:#333,stroke-width:2px,color:#333,rx:15,ry:15
+    classDef openai fill:#FADBD8,stroke:#333,stroke-width:2px,color:#333,rx:15,ry:15
+    classDef process fill:#E8DAEF,stroke:#333,stroke-width:2px,color:#333,rx:15,ry:15
+    classDef llm fill:#F9E79F,stroke:#333,stroke-width:2px,color:#333,rx:15,ry:15
+    classDef note fill:#fff,stroke:#bbb,stroke-width:1px,color:#333,rx:10,ry:10
+
+    %% Main Flow Nodes
+    user(["User"])
+    frontend(["React Frontend\n(Chat UI)"])
+    backend(["Express Backend\n(Node.js)"])
+    qdrant(["Qdrant\n(Vector DB)"])
+    openai(["OpenAI API\n(Embeddings)"])
+    llm(["LLM Model\n(GPT-4o or GPT-3.5-turbo)"])
+
+    %% Main Flow Arrows
+    user -- "Types question\nor uses voice" --> frontend
+    frontend -- "POST /api/ask\n{ question }" --> backend
+    backend -- "Generate Embedding" --> openai
+    openai -- "Returns Embedding Vector" --> backend
+    backend -- "Vector Search" --> qdrant
+    qdrant -- "Returns Top-k Chunks" --> backend
+    backend -- "Generate Answer\n(LLM with context)" --> llm
+    llm -- "Returns Answer (Markdown)" --> backend
+    backend -- "Send Answer" --> frontend
+    frontend -- "Show Answer" --> user
+
+    %% Ingestion Flow Subgraph
+    subgraph "Ingestion Flow"
+        direction LR
+        files(["Files\n(PDF, Excel, Text)"]):::process
+        extract(["Extract Text"]):::process
+        embed(["Generate Embeddings"]):::process
+        store(["Store in Qdrant"]):::process
+
+        files --> extract --> embed --> store
+    end
+
+    %% Dotted references to main flow
+    extract -.-> backend
+    embed -.-> openai
+    store -.-> qdrant
+
+    %% Explanatory Notes
+    embeddingsNote(["<b>What are Embeddings?</b><br/>Embeddings are high-dimensional numerical representations of text, capturing its meaning and context. They allow semantic comparison between pieces of text."]):::note
+    vectorSearchNote(["<b>What is Vector Search?</b><br/>Vector search finds the most similar vectors (text chunks) to a query vector, enabling semantic search rather than keyword search."]):::note
+    topKNote(["<b>What are Top-k Chunks?</b><br/>The 'top-k' chunks are the k most relevant pieces of text (by similarity) retrieved from the vector DB for a given query."]):::note
+    whyVectorDBNote(["<b>Why use a Vector DB?</b><br/>A vector database like Qdrant efficiently stores and searches embeddings, enabling fast and scalable semantic retrieval for large document collections."]):::note
+
+    %% Attach notes to relevant nodes
+    openai -.-> embeddingsNote
+    qdrant -.-> vectorSearchNote
+    qdrant -.-> whyVectorDBNote
+    qdrant -- "Returns Top-k Chunks" --> topKNote
+
+    %% Node Styling
+    class user user
+    class frontend frontend
+    class backend backend
+    class qdrant qdrant
+    class openai openai
+    class llm llm
+    class files,extract,embed,store process
